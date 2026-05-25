@@ -1,104 +1,91 @@
--- tao database
+-- phan ddl va seed data
 
-create database if not exists rikkeifood_db;
-use rikkeifood_db;
+CREATE DATABASE IF NOT EXISTS rikkeifood_db;
+USE rikkeifood_db;
 
-drop table if exists orders;
-drop table if exists foods;
-drop table if exists restaurants;
-drop table if exists users;
+DROP TABLE IF EXISTS orders;
+DROP TABLE IF EXISTS foods;
+DROP TABLE IF EXISTS restaurants;
+DROP TABLE IF EXISTS users;
 
--- bang users
+CREATE TABLE users (
+    user_id INT AUTO_INCREMENT,
+    full_name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    phone VARCHAR(15) NOT NULL,
+    wallet_balance DECIMAL(10, 2) DEFAULT 0.00,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-create table users (
-    user_id int auto_increment,
-    full_name varchar(100) not null,
-    email varchar(100) not null,
-    phone varchar(15) not null,
-    wallet_balance decimal(10, 2) default 0.00,
-    created_at timestamp default current_timestamp,
-
-    constraint pk_users primary key (user_id),
-    constraint uq_user_email unique (email),
-    constraint chk_user_wallet check (wallet_balance >= 0)
+    CONSTRAINT pk_users PRIMARY KEY (user_id),
+    CONSTRAINT uq_user_email UNIQUE (email),
+    CONSTRAINT chk_user_wallet CHECK (wallet_balance >= 0)
 );
 
--- bang restaurants
+CREATE TABLE restaurants (
+    restaurant_id INT AUTO_INCREMENT,
+    restaurant_name VARCHAR(150) NOT NULL,
+    address VARCHAR(255) NOT NULL,
+    rating DECIMAL(2, 1) DEFAULT 5.0,
+    is_active TINYINT(1) DEFAULT 1,
 
-create table restaurants (
-    restaurant_id int auto_increment,
-    restaurant_name varchar(150) not null,
-    address varchar(255) not null,
-    rating decimal(2, 1) default 5.0,
-    is_active tinyint(1) default 1,
-
-    constraint pk_restaurants primary key (restaurant_id),
-    constraint chk_restaurant_rating check (rating >= 0.0 and rating <= 5.0)
+    CONSTRAINT pk_restaurants PRIMARY KEY (restaurant_id),
+    CONSTRAINT chk_restaurant_rating CHECK (rating >= 0.0 AND rating <= 5.0)
 );
 
--- bang foods
+CREATE TABLE foods (
+    food_id INT AUTO_INCREMENT,
+    restaurant_id INT NOT NULL,
+    food_name VARCHAR(150) NOT NULL,
+    price DECIMAL(10, 2) NOT NULL,
+    stock_quantity INT DEFAULT 99,
+    is_available TINYINT(1) DEFAULT 1,
 
-create table foods (
-    food_id int auto_increment,
-    restaurant_id int not null,
-    food_name varchar(150) not null,
-    price decimal(10, 2) not null,
-    stock_quantity int default 99,
-    is_available tinyint(1) default 1,
+    CONSTRAINT pk_foods PRIMARY KEY (food_id),
 
-    constraint pk_foods primary key (food_id),
+    CONSTRAINT fk_foods_restaurants FOREIGN KEY (restaurant_id)
+        REFERENCES restaurants(restaurant_id)
+        ON DELETE CASCADE,
 
-    constraint fk_foods_restaurants foreign key (restaurant_id)
-        references restaurants(restaurant_id)
-        on delete cascade,
+    CONSTRAINT chk_food_price CHECK (price > 0),
 
-    constraint chk_food_price check (price > 0),
-
-    constraint chk_food_stock check (stock_quantity >= 0)
+    CONSTRAINT chk_food_stock CHECK (stock_quantity >= 0)
 );
 
--- bang orders
+CREATE TABLE orders (
+    order_id INT AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    restaurant_id INT NOT NULL,
+    total_amount DECIMAL(10, 2) NOT NULL,
 
-create table orders (
-    order_id int auto_increment,
-    user_id int not null,
-    restaurant_id int not null,
-    total_amount decimal(10, 2) not null,
-
-    order_status enum(
+    order_status ENUM(
         'PENDING',
         'PREPARING',
         'SHIPPING',
         'COMPLETED',
         'CANCELLED'
-    ) default 'PENDING',
+    ) DEFAULT 'PENDING',
 
-    order_date timestamp default current_timestamp,
+    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    constraint pk_orders primary key (order_id),
+    CONSTRAINT pk_orders PRIMARY KEY (order_id),
 
-    constraint fk_orders_users foreign key (user_id)
-        references users(user_id),
+    CONSTRAINT fk_orders_users FOREIGN KEY (user_id)
+        REFERENCES users(user_id),
 
-    constraint fk_orders_restaurants foreign key (restaurant_id)
-        references restaurants(restaurant_id)
-        on delete restrict,
+    CONSTRAINT fk_orders_restaurants FOREIGN KEY (restaurant_id)
+        REFERENCES restaurants(restaurant_id)
+        ON DELETE RESTRICT,
 
-    constraint chk_order_amount check (total_amount >= 0)
+    CONSTRAINT chk_order_amount CHECK (total_amount >= 0)
 );
 
--- index
+CREATE INDEX idx_food_name
+ON foods(food_name);
 
-create index idx_food_name
-on foods(food_name);
+CREATE INDEX idx_order_user
+ON orders(user_id);
 
-create index idx_order_user
-on orders(user_id);
-
--- seed data users
-
-insert into users (full_name, email, phone, wallet_balance)
-values
+INSERT INTO users (full_name, email, phone, wallet_balance) VALUES
 ('Nguyen Van A', 'vana@gmail.com', '0912345678', 500000.00),
 ('Tran Thi B', 'thib@gmail.com', '0923456789', 120000.00),
 ('Le Van C', 'vanc@gmail.com', '0934567890', 0.00),
@@ -110,15 +97,7 @@ values
 ('Dang Thi I', 'thii@gmail.com', '0990123456', 0.00),
 ('Ngo Van K', 'vank@gmail.com', '0901234567', 1500000.00);
 
--- seed data restaurants
-
-insert into restaurants (
-    restaurant_name,
-    address,
-    rating,
-    is_active
-)
-values
+INSERT INTO restaurants (restaurant_name, address, rating, is_active) VALUES
 ('Bun Cha Obama', '24 Le Van Huu, Hai Ba Trung, Ha Noi', 4.8, 1),
 ('Pho Thin Bo Ho', '61 Dinh Tien Hoang, Hoan Kiem, Ha Noi', 4.5, 1),
 ('Com Tam Cali', '123 Nguyen Hue, Quan 1, TP HCM', 4.2, 1),
@@ -130,16 +109,7 @@ values
 ('Lau Phan', '7 Dao Duy Anh, Dong Da, Ha Noi', 4.3, 1),
 ('Com Nieu Sai Gon', '59 Ho Xuan Huong, Quan 3, TP HCM', 4.6, 1);
 
--- seed data foods
-
-insert into foods (
-    restaurant_id,
-    food_name,
-    price,
-    stock_quantity,
-    is_available
-)
-values
+INSERT INTO foods (restaurant_id, food_name, price, stock_quantity, is_available) VALUES
 (1, 'Bun Cha Dac Biet', 60000.00, 50, 1),
 (1, 'Nem Cua Be', 20000.00, 100, 1),
 (2, 'Pho Bo Tai Lan', 55000.00, 30, 1),
@@ -151,15 +121,7 @@ values
 (9, 'Buffet Lau Bo 199k', 199000.00, 80, 1),
 (10, 'Com Nieu Dap', 75000.00, 25, 1);
 
--- seed data orders
-
-insert into orders (
-    user_id,
-    restaurant_id,
-    total_amount,
-    order_status
-)
-values
+INSERT INTO orders (user_id, restaurant_id, total_amount, order_status) VALUES
 (1, 1, 140000.00, 'COMPLETED'),
 (1, 4, 189000.00, 'SHIPPING'),
 (2, 2, 55000.00, 'COMPLETED'),
@@ -170,6 +132,8 @@ values
 (8, 5, 89000.00, 'CANCELLED'),
 (10, 10, 150000.00, 'COMPLETED'),
 (10, 1, 60000.00, 'PENDING');
+
+-- bai tap
 
 -- bai 1
 
@@ -248,7 +212,7 @@ left join orders o
     on r.restaurant_id = o.restaurant_id
 where o.order_id is null;
 
--- procedure lay mon an
+-- bai 10
 
 delimiter $$
 
@@ -265,7 +229,7 @@ end $$
 
 delimiter ;
 
--- procedure nap tien
+-- bai 11
 
 delimiter $$
 
@@ -292,7 +256,7 @@ end $$
 
 delimiter ;
 
--- trigger het hang
+-- bai 12
 
 delimiter $$
 
@@ -314,7 +278,7 @@ end $$
 
 delimiter ;
 
--- trigger check vi
+-- bai 13
 
 delimiter $$
 
@@ -342,7 +306,7 @@ end $$
 
 delimiter ;
 
--- transaction thanh toan
+-- bai 14
 
 delimiter $$
 
@@ -384,7 +348,7 @@ end $$
 
 delimiter ;
 
--- transaction huy don
+-- bai 15
 
 delimiter $$
 
@@ -429,7 +393,7 @@ end $$
 
 delimiter ;
 
--- procedure dat hang
+-- bai 16
 
 delimiter $$
 
